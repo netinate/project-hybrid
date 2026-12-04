@@ -33,9 +33,87 @@ if(m[3])h+=mma();h+=`<div class="sectionhead"><h3>Resistance training</h3><small
 h+=`<div class="card"><h3>Session notes</h3><textarea class="note" rows="3" id="notes" placeholder="RIR, technique, pain, fatigue…">${esc(l.notes)}</textarea><button class="primary full" id="finish" ${!enabled?'disabled':''}>${l.done?'✓ Day marked complete — undo':'Mark day complete'}</button><small>Mark complete after training or an intentional recovery day; optional work may be skipped.</small><button class="full" id="resetday">Reset this day's checks & log</button></div>`;return h}
 function calendar(){let n=Object.values(state.logs).filter(x=>x?.done).length;return `<div class="card"><h2>16-week calendar</h2><p class="muted">${n}/112 days marked complete. Select any day to open its workout.</p><div class="bar"><i style="width:${Math.min(100,n/112*100)}%"></i></div></div><div class="card"><div class="weekrow"><small>WEEK</small><div class="grid">${DAYS.map(d=>`<small style="text-align:center">${d}</small>`).join('')}</div></div>${Array.from({length:16},(_,i)=>`<div class="weekrow"><small>${i+1}${deload(i+1)?' ↓':''}</small><div class="grid">${DAYS.map((_,d)=>`<button data-jump="${i+1},${d}" class="${state.logs[key(i+1,d)]?.done?'complete':''}">${state.logs[key(i+1,d)]?.done?'✓':dateFor(i+1,d)?dateFor(i+1,d).split(' ').pop():'·'}</button>`).join('')}</div></div>`).join('')}<small>↓ = deload week. Dates optional; missed days do not need to be made up.</small></div>`}
 function learn(){return `<div class="card"><h2>Video library</h2><p class="muted">Watch excerpts to learn the movement, not entire extra workouts. Videos need internet.</p>${VIDEOS.map((_,i)=>video(i)).join('')}</div><div class="card"><h3>Movement cues</h3><p>Step-slide: move nearest foot first, then restore stance. Box drill: trace a square. Move-and-freeze: hold balance for 2 seconds. Pivot: turn with a freely moving foot. Level change: bend hips/knees; no knee drops on hard floors. Keep small slips and reset guard. Stop on pain or loss of control.</p></div><div class="card"><h3>Training rules</h3><p>Compounds 2–3 RIR, isolations 1–3. Add the smallest weight increment only once all sets reach the top of the range cleanly. Deload every fourth week. No extra cardio to compensate for missed exercise. Log consistently; nutrition and recovery matter for visible abs.</p></div>`}
-function settings(){return `<div class="card"><h2>Programme settings</h2><label class="check"><input id="recovered" type="checkbox" ${state.recovered?'checked':''}><span><strong>Feet fully recovered</strong><br><small>Skin healed; no swelling/tenderness; pain-free walking and gentle loading.</small></span></label><label class="label">Week 1 start date (optional; choose a Monday)</label><input type="date" id="start" value="${esc(state.start)}"><label class="check"><input id="hasbar" type="checkbox" ${state.bar?'checked':''}><span><strong>Reflex bar available</strong><br><small>Otherwise use shadowboxing.</small></span></label></div><div class="card"><h3>Your data</h3><p class="muted">Logs stay in this browser/device. No account, analytics or cloud sync. Export backups regularly; clearing website data can erase progress. Public website files contain the programme only, not your logs.</p><button id="export" class="primary full">Export backup (.json)</button><label class="label" for="import">Restore backup (replaces current logs)</label><input type="file" id="import" accept="application/json,.json" style="max-width:100%"><button id="wipe" class="full danger">Erase all local progress</button></div><div class="card"><h3>Home-screen installation</h3><p>Publish on HTTPS, open in iPhone Safari, Share → Add to Home Screen → Open as Web App (if offered) → Add. Open once online to cache the programme. Timers may not alert when the screen is locked.</p><small>Version 1.0 · workout cards baseline; Friday provisional.</small></div>`}
+function settings(){return `<div class="card"><h2>Programme settings</h2><label class="check"><input id="recovered" type="checkbox" ${state.recovered?'checked':''}><span><strong>Feet fully recovered</strong><br><small>Skin healed; no swelling/tenderness; pain-free walking and gentle loading.</small></span></label><label class="label">Week 1 start date (optional; choose a Monday)</label><input type="date" id="start" value="${esc(state.start)}"><label class="check"><input id="hasbar" type="checkbox" ${state.bar?'checked':''}><span><strong>Reflex bar available</strong><br><small>Otherwise use shadowboxing.</small></span></label></div><div class="card"><h3>Timer alerts</h3><p class="muted">Three beeps at the end of every timer. Keep HYBRID open and your media volume audible; iPhone silent mode, screen lock or backgrounding may prevent sound. The app tries to keep the screen awake while a timer runs.</p><button id="testalarm" class="full">Test alarm ▶</button><small id="alarmstatus" role="status"></small></div><div class="card"><h3>Your data</h3><p class="muted">Logs stay in this browser/device. No account, analytics or cloud sync. Export backups regularly; clearing website data can erase progress. Public website files contain the programme only, not your logs.</p><button id="export" class="primary full">Export backup (.json)</button><label class="label" for="import">Restore backup (replaces current logs)</label><input type="file" id="import" accept="application/json,.json" style="max-width:100%"><button id="wipe" class="full danger">Erase all local progress</button></div><div class="card"><h3>Home-screen installation</h3><p>Publish on HTTPS, open in iPhone Safari, Share → Add to Home Screen → Open as Web App (if offered) → Add. Open once online to cache the programme. Timers may not alert when the screen is locked.</p><small>Version 1.0.1 · timer alerts; Friday provisional.</small></div>`}
 function render(){$('app').innerHTML=tab==='today'?today():tab==='plan'?calendar():tab==='learn'?learn():settings();document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(!storageOK)$('toast').textContent='Local storage may be unavailable; export backup.'}
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;render();window.scrollTo(0,0);return}if(b.dataset.day!==undefined){selectDay(state.week,+b.dataset.day);return}if(b.dataset.jump){let [w,d]=b.dataset.jump.split(',').map(Number);selectDay(w,d);return}if(b.dataset.time){startTimer(+b.dataset.time,b.dataset.tlabel);return}switch(b.id){case'prev':selectDay(state.week-1,state.day);break;case'next':selectDay(state.week+1,state.day);break;case'finish':if(!state.recovered)return;let l=log();if(l.done||confirm('Mark this planned session or intentional recovery day complete?')){l.done=!l.done;save();render()}break;case'resetday':if(confirm('Clear all entries for this day?')){delete state.logs[key()];save();render()}break;case'export':{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=url;a.download='hybrid-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);break}case'wipe':if(confirm('Erase all saved logs and settings?')){state=fresh();save();render()}break;case'pause':pauseTimer();break;case'cancel':stopTimer();break}});
+document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;render();window.scrollTo(0,0);return}if(b.dataset.day!==undefined){selectDay(state.week,+b.dataset.day);return}if(b.dataset.jump){let [w,d]=b.dataset.jump.split(',').map(Number);selectDay(w,d);return}if(b.dataset.time){startTimer(+b.dataset.time,b.dataset.tlabel);return}switch(b.id){case'prev':selectDay(state.week-1,state.day);break;case'next':selectDay(state.week+1,state.day);break;case'finish':if(!state.recovered)return;let l=log();if(l.done||confirm('Mark this planned session or intentional recovery day complete?')){l.done=!l.done;save();render()}break;case'resetday':if(confirm('Clear all entries for this day?')){delete state.logs[key()];save();render()}break;case'export':{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=url;a.download='hybrid-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);break}case'wipe':if(confirm('Erase all saved logs and settings?')){state=fresh();save();render()}break;case'testalarm':testAlarm();break;case'pause':pauseTimer();break;case'cancel':stopTimer();break}});
 document.addEventListener('change',async e=>{let t=e.target;if(t.dataset.check!==undefined){log().check[t.dataset.check]=t.checked;save();render()}else if(t.id==='week')selectDay(+t.value,state.day);else if(t.id==='recovered'){state.recovered=t.checked;save();render()}else if(t.id==='hasbar'){state.bar=t.checked;save();render()}else if(t.id==='start'){state.start=t.value;save();render()}else if(t.id==='import'&&t.files[0]){try{let next=normalize(JSON.parse(await t.files[0].text()));if(confirm('Replace current progress with this backup?')){state=next;save();render()}}catch(e){alert('Invalid backup file. No data changed.')}}});document.addEventListener('input',e=>{let t=e.target,l=log();if(t.dataset.lift!==undefined){let i=t.dataset.lift;l.lifts[i]=l.lifts[i]||{};l.lifts[i][t.dataset.field]=t.value;save()}else if(t.id==='notes'){l.notes=t.value;save()}else if(t.dataset.review!==undefined){l['r'+t.dataset.review]=t.value;save()}});
-let end=0,left=0,tick=null,running=false;function startTimer(n,label){left=n;end=Date.now()+n*1000;running=true;$('timer').hidden=false;$('timerlabel').textContent=label;$('pause').textContent='Pause';clearInterval(tick);tick=setInterval(updateTimer,200);updateTimer()}function updateTimer(){if(running)left=Math.max(0,Math.ceil((end-Date.now())/1000));$('time').textContent=sec(left);if(left===0&&running){running=false;clearInterval(tick);$('timerlabel').textContent='Time — reset / next round';$('pause').textContent='Done';try{navigator.vibrate?.(200)}catch{}}}function pauseTimer(){if(!left)return;if(running){left=Math.max(0,Math.ceil((end-Date.now())/1000));running=false;$('pause').textContent='Resume'}else{end=Date.now()+left*1000;running=true;$('pause').textContent='Pause'}updateTimer()}function stopTimer(){clearInterval(tick);running=false;$('timer').hidden=true}render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{$('status').textContent='OFFLINE CACHE UNAVAILABLE'});
+// Timer audio and screen wake lock (v1.0.1).
+let end=0,left=0,tick=null,running=false,audioCtx=null,wake=null,wakePending=false;
+async function unlockAudio(){
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return false;
+    if(!audioCtx||audioCtx.state==='closed')audioCtx=new Audio();
+    if(audioCtx.state!=='running')await audioCtx.resume();
+    return audioCtx.state==='running';
+  }catch(e){return false}
+}
+async function playAlarm(){
+  const requested=Date.now();
+  if(!await unlockAudio()||Date.now()-requested>3000)return false;
+  try{
+    const a=audioCtx,now=a.currentTime+0.035;
+    [0,0.32,0.64].forEach((offset,i)=>{
+      const t=now+offset,osc=a.createOscillator(),gain=a.createGain();
+      osc.type='sine';osc.frequency.value=i===2?1175:880;
+      gain.gain.setValueAtTime(0.001,t);
+      gain.gain.exponentialRampToValueAtTime(0.32,t+0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.23);
+      osc.connect(gain);gain.connect(a.destination);
+      osc.start(t);osc.stop(t+0.25);
+      osc.onended=()=>{osc.disconnect();gain.disconnect()};
+    });
+    return true;
+  }catch(e){return false}
+}
+async function testAlarm(){
+  const status=$('alarmstatus');
+  if(status)status.textContent='Playing test…';
+  const ok=await playAlarm();
+  if(status)status.textContent=ok?'Test sent. If silent, check media volume and silent mode.':'Sound unavailable. Keep the app open and try again.';
+}
+async function keepAwake(){
+  if(!running||document.visibilityState!=='visible'||!navigator.wakeLock||wake||wakePending)return;
+  wakePending=true;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if(!running||document.visibilityState!=='visible'){await lock.release();return}
+    wake=lock;
+    lock.addEventListener('release',()=>{if(wake===lock)wake=null},{once:true});
+  }catch(e){}finally{wakePending=false}
+}
+function releaseAwake(){
+  const lock=wake;wake=null;
+  if(lock)lock.release().catch(()=>{});
+}
+function startTimer(n,label){
+  void unlockAudio();left=n;end=Date.now()+n*1000;running=true;
+  $('timer').hidden=false;$('timerlabel').textContent=label;$('pause').textContent='Pause';
+  clearInterval(tick);tick=setInterval(updateTimer,200);updateTimer();void keepAwake();
+}
+function updateTimer(){
+  if(running)left=Math.max(0,Math.ceil((end-Date.now())/1000));
+  $('time').textContent=sec(left);
+  if(left===0&&running){
+    running=false;clearInterval(tick);releaseAwake();
+    $('timerlabel').textContent='Time — reset / next round';$('pause').textContent='Done';
+    void playAlarm();try{navigator.vibrate?.([180,120,180])}catch{}
+  }
+}
+function pauseTimer(){
+  if(!left)return;
+  if(running){
+    updateTimer();if(!running)return;
+    running=false;releaseAwake();$('pause').textContent='Resume';
+  }else{
+    void unlockAudio();end=Date.now()+left*1000;running=true;$('pause').textContent='Pause';
+    void keepAwake();
+  }
+  updateTimer();
+}
+function stopTimer(){clearInterval(tick);running=false;left=0;releaseAwake();$('timer').hidden=true}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&running){void unlockAudio();updateTimer();void keepAwake()}
+});
+render();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{$('status').textContent='OFFLINE CACHE UNAVAILABLE'});
 </script></body></html>
